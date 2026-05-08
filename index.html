@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OmniShift: Hero Protocol</title>
+  <meta
+    name="description"
+    content="A polished browser-based 3D action vertical slice inspired by transformation superhero mechanics."
+  />
+  <link rel="stylesheet" href="./src/assets/styles/main.css" />
+  <script async src="https://unpkg.com/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="OmniShift game view"></canvas>
+
+    <div id="screen-overlay" class="screen-overlay"></div>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <section class="panel vitals-panel">
+          <div class="panel-label">Vitals</div>
+          <div class="bar-group">
+            <span>Health</span>
+            <div class="bar">
+              <div id="health-fill" class="bar-fill health"></div>
+            </div>
+            <strong id="health-text">100 / 100</strong>
+          </div>
+          <div class="bar-group">
+            <span>Energy</span>
+            <div class="bar">
+              <div id="energy-fill" class="bar-fill energy"></div>
+            </div>
+            <strong id="energy-text">100%</strong>
+          </div>
+          <div class="bar-group">
+            <span>XP</span>
+            <div class="bar small">
+              <div id="xp-fill" class="bar-fill xp"></div>
+            </div>
+            <strong id="level-text">Lv. 1</strong>
+          </div>
+        </section>
+
+        <section class="panel mission-panel">
+          <div class="panel-label">Objective</div>
+          <h2 id="mission-title">Patrol the district</h2>
+          <p id="mission-text">Wait for the next city event.</p>
+          <div id="mission-reward" class="mission-reward">Reward: +100 score</div>
+        </section>
+
+        <section class="panel form-panel">
+          <div class="panel-label">Omni Core</div>
+          <div class="form-status">
+            <div id="form-icon" class="form-icon">H</div>
+            <div>
+              <h3 id="form-name">Human</h3>
+              <p id="form-subtext">Balanced fighter</p>
+            </div>
+          </div>
+          <div class="cooldown-stack">
+            <div class="bar small">
+              <div id="transform-fill" class="bar-fill transform"></div>
+            </div>
+            <div class="bar small">
+              <div id="ability-fill" class="bar-fill ability"></div>
+            </div>
+          </div>
+          <div class="stat-row">
+            <span id="score-text">Score 0</span>
+            <span id="combo-text">Combo x0</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="hud-bottom">
+        <section class="panel radar-panel">
+          <canvas id="radar-canvas" width="180" height="180"></canvas>
+        </section>
+
+        <section id="objective-toast" class="panel toast hidden"></section>
+
+        <section class="panel controls-panel">
+          <div class="hint-line"><kbd>WASD</kbd> Move <kbd>Shift</kbd> Sprint <kbd>Space</kbd> Jump</div>
+          <div class="hint-line"><kbd>Q</kbd> Radial Menu <kbd>Click</kbd> Attack <kbd>E</kbd> Ability</div>
+          <div class="hint-line"><kbd>P</kbd> Pause <kbd>F3</kbd> Debug</div>
+        </section>
+      </div>
+    </div>
+
+    <div id="crosshair" class="crosshair hidden"></div>
+
+    <div id="radial-menu" class="radial-menu hidden"></div>
+
+    <div id="damage-indicator" class="damage-indicator hidden"></div>
+
+    <div id="debug-panel" class="debug-panel hidden">
+      <div id="debug-stats">FPS: --</div>
+      <div class="debug-buttons">
+        <button id="spawn-melee-btn" type="button">Spawn Melee</button>
+        <button id="spawn-drone-btn" type="button">Spawn Drone</button>
+        <button id="spawn-heavy-btn" type="button">Spawn Heavy</button>
+        <button id="toggle-collisions-btn" type="button">Collision Viz</button>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="menu hidden">
+      <div class="menu-card">
+        <h2>Paused</h2>
+        <button id="resume-btn" type="button">Resume</button>
+        <button id="settings-btn" type="button">Settings</button>
+        <button id="restart-btn" type="button">Restart Run</button>
+      </div>
+    </div>
+
+    <div id="settings-menu" class="menu hidden">
+      <div class="menu-card">
+        <h2>Settings</h2>
+        <label class="setting-row">
+          <span>Master Volume</span>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.01" />
+        </label>
+        <label class="setting-row">
+          <span>Shadows</span>
+          <input id="shadow-toggle" type="checkbox" />
+        </label>
+        <label class="setting-row">
+          <span>Mobile Buttons</span>
+          <input id="touch-toggle" type="checkbox" />
+        </label>
+        <button id="close-settings-btn" type="button">Back</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="menu">
+      <div class="hero-card">
+        <p class="eyebrow">Vertical Slice</p>
+        <h1>OmniShift <span>Hero Protocol</span></h1>
+        <p class="hero-copy">
+          Patrol Neon District, react to live missions, swap forms mid-fight, and survive escalating robot waves.
+        </p>
+        <div class="hero-actions">
+          <button id="start-btn" type="button">Start Patrol</button>
+          <button id="how-btn" type="button" class="ghost">Controls</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="game-over" class="menu hidden">
+      <div class="menu-card">
+        <p class="eyebrow">Run Ended</p>
+        <h2>Hero Down</h2>
+        <p id="final-summary">Score 0</p>
+        <button id="retry-btn" type="button">Jump Back In</button>
+      </div>
+    </div>
+
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-thumb" class="joystick-thumb"></div>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-attack" type="button">Attack</button>
+        <button id="touch-ability" type="button">Ability</button>
+        <button id="touch-jump" type="button">Jump</button>
+        <button id="touch-transform" type="button">Forms</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
